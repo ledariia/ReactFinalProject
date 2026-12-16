@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { CountryCard } from './CountryCard';
 
 export function CountryList({
@@ -8,16 +9,15 @@ export function CountryList({
   onSortChange,
   onSelectOnMap,
   onToggleFavorite,
-  onBackToMap,
   onResetFilters,
 }) {
   return (
     <section className="catalog-view">
       <div className="catalog-view__head">
         <div className="catalog-view__left">
-          <button type="button" className="btn btn--ghost" onClick={onBackToMap}>
+          <Link to="/" className="btn btn--ghost">
             ← Назад до карти
-          </button>
+          </Link>
           <h1 className="catalog-view__title">{title}</h1>
         </div>
 
@@ -41,12 +41,12 @@ export function CountryList({
 
       {countries.length === 0 ? (
         <div className="empty-state">
-          <h2>Список порожній</h2>
+          <h2>Нічого не знайдено</h2>
           <p>Немає країн, що відповідають поточним фільтрам або списку обраного.</p>
           <div className="empty-state__actions">
-            <button type="button" className="btn btn--primary" onClick={onBackToMap}>
+            <Link to="/" className="btn btn--primary">
               ← Повернутися на карту
-            </button>
+            </Link>
             <button type="button" className="btn btn--ghost" onClick={onResetFilters}>
               Скинути фільтри
             </button>

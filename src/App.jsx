@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
+import { Route, Routes, useLocation, useNavigate } from 'react-router';
+import { fetchAllCountries } from './api/countries';
 import { CountryList } from './components/CountryList';
-import { CountryPreviewPanel } from './components/CountryPreviewPanel';
+import { ErrorState } from './components/ErrorState';
+import { Loader } from './components/Loader';
 import { Sidebar } from './components/Sidebar';
 import { TopSearchBar } from './components/TopSearchBar';
-import { WorldMap } from './components/WorldMap';
-import { mockCountries } from './data/mockCountries';
+import { ComparePage } from './pages/ComparePage';
+import { CountryDetailPage } from './pages/CountryDetailPage';
+import { MapPage } from './pages/MapPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { translateCapital, translateCountry } from './utils/formatters';
 
 const STORAGE_KEYS = {
@@ -25,7 +30,14 @@ function readFavorites() {
 }
 
 export default function App() {
-  const [activeView, setActiveView] = useState('map');
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [countries, setCountries] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
+
   const [selectedCode, setSelectedCode] = useState('UKR');
   const [favorites, setFavorites] = useState(readFavorites);
   const [searchQuery, setSearchQuery] = useState(
@@ -36,9 +48,34 @@ export default function App() {
   );
   const [sortBy, setSortBy] = useState(() => localStorage.getItem(STORAGE_KEYS.sort) || 'name-asc');
 
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadCountries() {
+      try {
+        const data = await fetchAllCountries(controller.signal);
+        setCountries(data);
+        setError('');
+        setIsLoading(false);
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          return;
+        }
+        setError(err.message || 'Не вдалося завантажити каталог країн.');
+        setIsLoading(false);
+      }
+    }
+
+    loadCountries();
+
+    return () => {
+      controller.abort();
+    };
+  }, [retryCount]);
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
-  const filteredCountries = mockCountries
+  const filteredCountries = countries
     .filter((country) => {
       const matchesRegion = selectedRegion === 'All' || country.region === selectedRegion;
       if (!normalizedQuery) {
@@ -48,7 +85,7 @@ export default function App() {
       const uaName = translateCountry(country.name.common).toLowerCase();
       const enName = country.name.common.toLowerCase();
       const uaCapital = translateCapital(country.capital).toLowerCase();
-      const code = country.cca3.toLowerCase();
+      const code = (country.cca3 || '').toLowerCase();
 
       return (
         matchesRegion &&
@@ -79,7 +116,7 @@ export default function App() {
 
   const selectedCountry =
     filteredCountries.find((country) => country.cca3 === selectedCode) ||
-    mockCountries.find((country) => country.cca3 === selectedCode) ||
+    countries.find((country) => country.cca3 === selectedCode) ||
     filteredCountries[0] ||
     null;
 
@@ -94,13 +131,22 @@ export default function App() {
   }, [searchQuery, selectedRegion, sortBy]);
 
   useEffect(() => {
-    const viewTitles = {
-      map: 'Карта світу',
-      catalog: 'Каталог країн',
-      saved: 'Обране',
-    };
-    document.title = `GeoLens — ${viewTitles[activeView]} (${filteredCountries.length})`;
-  }, [activeView, filteredCountries.length]);
+    if (location.pathname === '/') {
+      document.title = `GeoLens — Карта світу (${filteredCountries.length})`;
+    } else if (location.pathname === '/catalog') {
+      document.title = `GeoLens — Каталог (${filteredCountries.length})`;
+    } else if (location.pathname === '/saved') {
+      document.title = `GeoLens — Обране (${savedCountries.length})`;
+    } else if (location.pathname === '/compare') {
+      document.title = 'GeoLens — Порівняння країн';
+    }
+  }, [location.pathname, filteredCountries.length, savedCountries.length]);
+
+  function handleRetryLoad() {
+    setIsLoading(true);
+    setError('');
+    setRetryCount((prev) => prev + 1);
+  }
 
   function handleToggleFavorite(code) {
     setFavorites((prev) =>
@@ -108,9 +154,9 @@ export default function App() {
     );
   }
 
-  function handleSelectCountryFromList(code) {
+  function handleShowOnMap(code) {
     setSelectedCode(code);
-    setActiveView('map');
+    navigate('/');
   }
 
   function handleResetFilters() {
@@ -119,66 +165,116 @@ export default function App() {
     setSortBy('name-asc');
   }
 
+  const showTopBar = ['/', '/catalog', '/saved'].includes(location.pathname);
+
   return (
     <div className="shell">
-      <Sidebar
-        activeView={activeView}
-        onSelectView={setActiveView}
-        favoritesCount={favorites.length}
-      />
+      <Sidebar favoritesCount={favorites.length} />
 
       <main className="workspace">
-        <TopSearchBar
-          searchQuery={searchQuery}
-          selectedRegion={selectedRegion}
-          shownCount={activeView === 'saved' ? savedCountries.length : filteredCountries.length}
-          onSearchChange={setSearchQuery}
-          onRegionChange={setSelectedRegion}
-          onReset={handleResetFilters}
-        />
-
-        {activeView === 'map' && (
-          <section className="map-layout">
-            <WorldMap
-              countries={filteredCountries}
-              selectedCode={selectedCountry?.cca3 || ''}
-              onSelectCountry={setSelectedCode}
-            />
-            <CountryPreviewPanel
-              country={selectedCountry}
-              isFavorite={selectedCountry ? favorites.includes(selectedCountry.cca3) : false}
-              onToggleFavorite={handleToggleFavorite}
-            />
-          </section>
-        )}
-
-        {activeView === 'catalog' && (
-          <CountryList
-            title="Каталог країн"
-            countries={filteredCountries}
-            favorites={favorites}
-            sortBy={sortBy}
-            onSortChange={setSortBy}
-            onSelectOnMap={handleSelectCountryFromList}
-            onToggleFavorite={handleToggleFavorite}
-            onBackToMap={() => setActiveView('map')}
-            onResetFilters={handleResetFilters}
+        {showTopBar && (
+          <TopSearchBar
+            searchQuery={searchQuery}
+            selectedRegion={selectedRegion}
+            shownCount={
+              location.pathname === '/saved' ? savedCountries.length : filteredCountries.length
+            }
+            onSearchChange={setSearchQuery}
+            onRegionChange={setSelectedRegion}
+            onReset={handleResetFilters}
           />
         )}
 
-        {activeView === 'saved' && (
-          <CountryList
-            title="Обрані країни"
-            countries={savedCountries}
-            favorites={favorites}
-            sortBy={sortBy}
-            onSortChange={setSortBy}
-            onSelectOnMap={handleSelectCountryFromList}
-            onToggleFavorite={handleToggleFavorite}
-            onBackToMap={() => setActiveView('map')}
-            onResetFilters={handleResetFilters}
+        <Routes>
+          <Route
+            path="/"
+            element={
+              isLoading ? (
+                <Loader />
+              ) : error ? (
+                <ErrorState message={error} onRetry={handleRetryLoad} />
+              ) : (
+                <MapPage
+                  countries={filteredCountries}
+                  selectedCountry={selectedCountry}
+                  favorites={favorites}
+                  onSelectCountry={setSelectedCode}
+                  onToggleFavorite={handleToggleFavorite}
+                />
+              )
+            }
           />
-        )}
+
+          <Route
+            path="/catalog"
+            element={
+              isLoading ? (
+                <Loader />
+              ) : error ? (
+                <ErrorState message={error} onRetry={handleRetryLoad} />
+              ) : (
+                <CountryList
+                  title="Каталог країн"
+                  countries={filteredCountries}
+                  favorites={favorites}
+                  sortBy={sortBy}
+                  onSortChange={setSortBy}
+                  onSelectOnMap={handleShowOnMap}
+                  onToggleFavorite={handleToggleFavorite}
+                  onResetFilters={handleResetFilters}
+                />
+              )
+            }
+          />
+
+          <Route
+            path="/saved"
+            element={
+              isLoading ? (
+                <Loader />
+              ) : error ? (
+                <ErrorState message={error} onRetry={handleRetryLoad} />
+              ) : (
+                <CountryList
+                  title="Обрані країни"
+                  countries={savedCountries}
+                  favorites={favorites}
+                  sortBy={sortBy}
+                  onSortChange={setSortBy}
+                  onSelectOnMap={handleShowOnMap}
+                  onToggleFavorite={handleToggleFavorite}
+                  onResetFilters={handleResetFilters}
+                />
+              )
+            }
+          />
+
+          <Route
+            path="/country/:code"
+            element={
+              <CountryDetailPage
+                favorites={favorites}
+                onToggleFavorite={handleToggleFavorite}
+                onShowOnMap={handleShowOnMap}
+              />
+            }
+          />
+
+          <Route
+            path="/compare"
+            element={
+              isLoading ? (
+                <Loader />
+              ) : error ? (
+                <ErrorState message={error} onRetry={handleRetryLoad} />
+              ) : (
+                <ComparePage countries={countries} />
+              )
+            }
+          />
+
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
       </main>
     </div>
   );

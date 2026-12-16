@@ -9,6 +9,7 @@ const MAP_PALETTE = ['#4b9e96', '#d87a68', '#e2b268', '#6a8eae', '#6fa580', '#9f
 const projection = geoNaturalEarth1().scale(175).translate([480, 265]);
 const pathGenerator = geoPath().projection(projection);
 const WORLD_FEATURES = feature(worldAtlas, worldAtlas.objects.countries).features;
+const SVYNARIA_POS = projection([95, 63]);
 
 export function WorldMap({ countries, selectedCode, onSelectCountry }) {
   const [zoom, setZoom] = useState(1);
@@ -23,6 +24,8 @@ export function WorldMap({ countries, selectedCode, onSelectCountry }) {
     });
     return map;
   }, [countries]);
+
+  const hasSvynaria = countryByCcn3.has('643');
 
   function handleZoomIn() {
     setZoom((prev) => Math.min(2.6, Number((prev + 0.35).toFixed(2))));
@@ -54,9 +57,13 @@ export function WorldMap({ countries, selectedCode, onSelectCountry }) {
 
             let fillColor = '#1c2b3d';
             if (matchedCountry) {
-              fillColor = isSelected
-                ? '#0ea5e9'
-                : MAP_PALETTE[Number(numericId || index) % MAP_PALETTE.length];
+              if (isSelected) {
+                fillColor = '#0ea5e9';
+              } else if (matchedCountry.cca3 === 'RUS') {
+                fillColor = '#f472b6';
+              } else {
+                fillColor = MAP_PALETTE[Number(numericId || index) % MAP_PALETTE.length];
+              }
             }
 
             return (
@@ -81,6 +88,35 @@ export function WorldMap({ countries, selectedCode, onSelectCountry }) {
               />
             );
           })}
+
+          {hasSvynaria && SVYNARIA_POS && (
+            <g transform={`translate(${SVYNARIA_POS[0]}, ${SVYNARIA_POS[1]})`} pointerEvents="none">
+              <polygon points="-16,-10 -22,-22 -7,-16" fill="#ec4899" />
+              <polygon points="16,-10 22,-22 7,-16" fill="#ec4899" />
+              <ellipse
+                cx="0"
+                cy="0"
+                rx="20"
+                ry="17"
+                fill="#fbcfe8"
+                stroke="#9d174d"
+                strokeWidth="1.2"
+              />
+              <circle cx="-7" cy="-4" r="2.2" fill="#1e293b" />
+              <circle cx="7" cy="-4" r="2.2" fill="#1e293b" />
+              <ellipse
+                cx="0"
+                cy="4"
+                rx="9"
+                ry="6.5"
+                fill="#f472b6"
+                stroke="#9d174d"
+                strokeWidth="0.9"
+              />
+              <ellipse cx="-3.2" cy="4" rx="1.6" ry="2.6" fill="#831843" />
+              <ellipse cx="3.2" cy="4" rx="1.6" ry="2.6" fill="#831843" />
+            </g>
+          )}
         </g>
       </svg>
 

@@ -1,38 +1,36 @@
-export function Sidebar({ activeView, onSelectView, favoritesCount }) {
+import { Link, NavLink } from 'react-router';
+
+export function Sidebar({ favoritesCount }) {
   const navItems = [
-    { id: 'map', label: 'Карта', icon: '🗺️' },
-    { id: 'catalog', label: 'Каталог', icon: '⊞' },
-    { id: 'saved', label: 'Обране', icon: '🔖', badge: favoritesCount },
+    { to: '/', label: 'Карта', icon: '🗺️', end: true },
+    { to: '/catalog', label: 'Каталог', icon: '⊞' },
+    { to: '/compare', label: 'Порівняння', icon: '⚖️' },
+    { to: '/saved', label: 'Обране', icon: '🔖', badge: favoritesCount },
   ];
 
   return (
     <aside className="sidebar" aria-label="Головна навігація">
-      <button
-        type="button"
-        className="sidebar__brand"
-        onClick={() => onSelectView('map')}
-        title="На головну (Карта)"
-      >
+      <Link to="/" className="sidebar__brand" title="На головну (Карта)">
         <span className="sidebar__logo" aria-hidden="true">
           🌐
         </span>
         <span className="sidebar__brand-name">GeoLens</span>
-      </button>
+      </Link>
 
       <nav className="sidebar__nav">
         {navItems.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`sidebar__item ${activeView === item.id ? 'sidebar__item--active' : ''}`}
-            onClick={() => onSelectView(item.id)}
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            className={({ isActive }) => `sidebar__item ${isActive ? 'sidebar__item--active' : ''}`}
           >
             <span className="sidebar__icon" aria-hidden="true">
               {item.icon}
             </span>
             <span className="sidebar__label">{item.label}</span>
             {item.badge > 0 && <span className="sidebar__badge">{item.badge}</span>}
-          </button>
+          </NavLink>
         ))}
       </nav>
     </aside>

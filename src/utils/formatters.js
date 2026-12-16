@@ -132,3 +132,10 @@ export function formatCallingCode(idd) {
   const suffix = idd.suffixes?.length === 1 ? idd.suffixes[0] : '';
   return `${idd.root}${suffix}`;
 }
+export function formatDensity(population, area) {
+  if (typeof population !== 'number' || typeof area !== 'number' || area <= 0) {
+    return '—';
+  }
+  const density = population / area;
+  return `${formatNumber(Number(density.toFixed(1)))} осіб/км²`;
+}

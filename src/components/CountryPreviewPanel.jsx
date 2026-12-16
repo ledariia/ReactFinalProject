@@ -1,8 +1,9 @@
+import { Link } from 'react-router';
 import {
   formatArea,
-  formatCallingCode,
   formatCompactNumber,
   formatCurrencies,
+  formatDensity,
   formatLanguages,
   translateCapital,
   translateCountry,
@@ -24,7 +25,7 @@ export function CountryPreviewPanel({ country, isFavorite, onToggleFavorite }) {
     <aside className="detail-panel" aria-label={`Інформація про ${displayName}`}>
       <div className="detail-panel__flag-box">
         <img
-          src={country.flags.svg}
+          src={country.flags.svg || country.flags.png}
           alt={country.flags.alt || `Прапор ${displayName}`}
           className="detail-panel__flag"
         />
@@ -62,6 +63,12 @@ export function CountryPreviewPanel({ country, isFavorite, onToggleFavorite }) {
           <strong className="detail-tile__value">{formatArea(country.area)}</strong>
         </div>
         <div className="detail-tile">
+          <span className="detail-tile__label">Густота</span>
+          <strong className="detail-tile__value">
+            {formatDensity(country.population, country.area)}
+          </strong>
+        </div>
+        <div className="detail-tile">
           <span className="detail-tile__label">Валюта</span>
           <strong className="detail-tile__value">{formatCurrencies(country.currencies)}</strong>
         </div>
@@ -69,46 +76,20 @@ export function CountryPreviewPanel({ country, isFavorite, onToggleFavorite }) {
           <span className="detail-tile__label">Мови</span>
           <strong className="detail-tile__value">{formatLanguages(country.languages)}</strong>
         </div>
-        <div className="detail-tile">
-          <span className="detail-tile__label">Член ООН</span>
-          <strong className="detail-tile__value">{country.unMember ? 'Так' : 'Ні'}</strong>
-        </div>
-        <div className="detail-tile">
-          <span className="detail-tile__label">Тел. код</span>
-          <strong className="detail-tile__value">{formatCallingCode(country.idd)}</strong>
-        </div>
-        <div className="detail-tile">
-          <span className="detail-tile__label">Часовий пояс</span>
-          <strong className="detail-tile__value">{country.timezones?.[0] || '—'}</strong>
-        </div>
-      </div>
-
-      <div className="detail-borders">
-        <span className="detail-tile__label">Сусідні країни (коди ISO)</span>
-        <p className="detail-borders__list">
-          {country.borders?.length ? country.borders.join(', ') : 'Острівна держава / немає даних'}
-        </p>
       </div>
 
       <div className="detail-panel__actions">
+        <Link to={`/country/${country.cca3}`} className="btn btn--primary">
+          Відкрити повний профіль →
+        </Link>
+
         <button
           type="button"
-          className="btn btn--primary"
+          className="btn btn--ghost"
           onClick={() => onToggleFavorite(country.cca3)}
         >
           {isFavorite ? '♥ Збережено в обране' : '♡ Додати в обране'}
         </button>
-
-        {country.maps?.googleMaps && (
-          <a
-            href={country.maps.googleMaps}
-            target="_blank"
-            rel="noreferrer"
-            className="btn btn--ghost"
-          >
-            Відкрити на Google Maps ↗
-          </a>
-        )}
       </div>
     </aside>
   );
