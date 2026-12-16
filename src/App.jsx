@@ -1,102 +1,185 @@
-import { useState } from 'react';
-import heroImg from './assets/hero.png';
-import reactLogo from './assets/react.svg';
-import viteLogo from './assets/vite.svg';
-import './App.css';
+import { useEffect, useState } from 'react';
+import { CountryList } from './components/CountryList';
+import { CountryPreviewPanel } from './components/CountryPreviewPanel';
+import { Sidebar } from './components/Sidebar';
+import { TopSearchBar } from './components/TopSearchBar';
+import { WorldMap } from './components/WorldMap';
+import { mockCountries } from './data/mockCountries';
+import { translateCapital, translateCountry } from './utils/formatters';
 
-function App() {
-  const [count, setCount] = useState(0);
+const STORAGE_KEYS = {
+  favorites: 'geolens_favorites',
+  search: 'geolens_search',
+  region: 'geolens_region',
+  sort: 'geolens_sort',
+};
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button type="button" className="counter" onClick={() => setCount((count) => count + 1)}>
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg className="button-icon" role="presentation" aria-hidden="true">
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg className="button-icon" role="presentation" aria-hidden="true">
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg className="button-icon" role="presentation" aria-hidden="true">
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg className="button-icon" role="presentation" aria-hidden="true">
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  );
+function readFavorites() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.favorites);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
 }
 
-export default App;
+export default function App() {
+  const [activeView, setActiveView] = useState('map');
+  const [selectedCode, setSelectedCode] = useState('UKR');
+  const [favorites, setFavorites] = useState(readFavorites);
+  const [searchQuery, setSearchQuery] = useState(
+    () => localStorage.getItem(STORAGE_KEYS.search) || ''
+  );
+  const [selectedRegion, setSelectedRegion] = useState(
+    () => localStorage.getItem(STORAGE_KEYS.region) || 'All'
+  );
+  const [sortBy, setSortBy] = useState(() => localStorage.getItem(STORAGE_KEYS.sort) || 'name-asc');
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const filteredCountries = mockCountries
+    .filter((country) => {
+      const matchesRegion = selectedRegion === 'All' || country.region === selectedRegion;
+      if (!normalizedQuery) {
+        return matchesRegion;
+      }
+
+      const uaName = translateCountry(country.name.common).toLowerCase();
+      const enName = country.name.common.toLowerCase();
+      const uaCapital = translateCapital(country.capital).toLowerCase();
+      const code = country.cca3.toLowerCase();
+
+      return (
+        matchesRegion &&
+        (uaName.includes(normalizedQuery) ||
+          enName.includes(normalizedQuery) ||
+          uaCapital.includes(normalizedQuery) ||
+          code.includes(normalizedQuery))
+      );
+    })
+    .sort((a, b) => {
+      const nameA = translateCountry(a.name.common);
+      const nameB = translateCountry(b.name.common);
+
+      switch (sortBy) {
+        case 'name-desc':
+          return nameB.localeCompare(nameA, 'uk');
+        case 'population-desc':
+          return b.population - a.population;
+        case 'area-desc':
+          return b.area - a.area;
+        case 'name-asc':
+        default:
+          return nameA.localeCompare(nameB, 'uk');
+      }
+    });
+
+  const savedCountries = filteredCountries.filter((country) => favorites.includes(country.cca3));
+
+  const selectedCountry =
+    filteredCountries.find((country) => country.cca3 === selectedCode) ||
+    mockCountries.find((country) => country.cca3 === selectedCode) ||
+    filteredCountries[0] ||
+    null;
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(favorites));
+  }, [favorites]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.search, searchQuery);
+    localStorage.setItem(STORAGE_KEYS.region, selectedRegion);
+    localStorage.setItem(STORAGE_KEYS.sort, sortBy);
+  }, [searchQuery, selectedRegion, sortBy]);
+
+  useEffect(() => {
+    const viewTitles = {
+      map: 'Карта світу',
+      catalog: 'Каталог країн',
+      saved: 'Обране',
+    };
+    document.title = `GeoLens — ${viewTitles[activeView]} (${filteredCountries.length})`;
+  }, [activeView, filteredCountries.length]);
+
+  function handleToggleFavorite(code) {
+    setFavorites((prev) =>
+      prev.includes(code) ? prev.filter((item) => item !== code) : [...prev, code]
+    );
+  }
+
+  function handleSelectCountryFromList(code) {
+    setSelectedCode(code);
+    setActiveView('map');
+  }
+
+  function handleResetFilters() {
+    setSearchQuery('');
+    setSelectedRegion('All');
+    setSortBy('name-asc');
+  }
+
+  return (
+    <div className="shell">
+      <Sidebar
+        activeView={activeView}
+        onSelectView={setActiveView}
+        favoritesCount={favorites.length}
+      />
+
+      <main className="workspace">
+        <TopSearchBar
+          searchQuery={searchQuery}
+          selectedRegion={selectedRegion}
+          shownCount={activeView === 'saved' ? savedCountries.length : filteredCountries.length}
+          onSearchChange={setSearchQuery}
+          onRegionChange={setSelectedRegion}
+          onReset={handleResetFilters}
+        />
+
+        {activeView === 'map' && (
+          <section className="map-layout">
+            <WorldMap
+              countries={filteredCountries}
+              selectedCode={selectedCountry?.cca3 || ''}
+              onSelectCountry={setSelectedCode}
+            />
+            <CountryPreviewPanel
+              country={selectedCountry}
+              isFavorite={selectedCountry ? favorites.includes(selectedCountry.cca3) : false}
+              onToggleFavorite={handleToggleFavorite}
+            />
+          </section>
+        )}
+
+        {activeView === 'catalog' && (
+          <CountryList
+            title="Каталог країн"
+            countries={filteredCountries}
+            favorites={favorites}
+            sortBy={sortBy}
+            onSortChange={setSortBy}
+            onSelectOnMap={handleSelectCountryFromList}
+            onToggleFavorite={handleToggleFavorite}
+            onBackToMap={() => setActiveView('map')}
+            onResetFilters={handleResetFilters}
+          />
+        )}
+
+        {activeView === 'saved' && (
+          <CountryList
+            title="Обрані країни"
+            countries={savedCountries}
+            favorites={favorites}
+            sortBy={sortBy}
+            onSortChange={setSortBy}
+            onSelectOnMap={handleSelectCountryFromList}
+            onToggleFavorite={handleToggleFavorite}
+            onBackToMap={() => setActiveView('map')}
+            onResetFilters={handleResetFilters}
+          />
+        )}
+      </main>
+    </div>
+  );
+}

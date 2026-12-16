@@ -1,16 +1,47 @@
-# React + Vite
+# GeoLens — Інтерактивний атлас країн світу
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Вебзастосунок на React для дослідження країн світу через інтерактивну карту, каталог та список обраного.
+Поточний етап: **Рівень E** (цільовий рівень: **D**).
 
-Currently, two official plugins are available:
+- **Live Demo (Vercel):** https://<твій-проєкт>.vercel.app/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Як запустити локально
 
-## React Compiler
+```bash
+npm install
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Перевірка лінтера та форматування:
 
-## Expanding the ESLint configuration
+```bash
+npm run lint
+npm run format:check
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Дерево компонентів (Рівень E)
+
+```mermaid
+flowchart TD
+  App --> Sidebar
+  App --> TopSearchBar
+  App --> WorldMap
+  App --> CountryPreviewPanel
+  App --> CountryList
+  CountryList --> CountryCard["CountryCard × N"]
+```
+
+## Підсумок зробленого
+
+### Рівень E
+
+- Створено React-застосунок на Vite з налаштованими ESLint та Prettier (`npm run lint`, `npm run format:check`).
+- Реалізовано архітектуру з компонентами `Sidebar`, `TopSearchBar`, `WorldMap`, `CountryPreviewPanel`, `CountryList`, `CountryCard` та передачею даних через `props`.
+- Додано інтерактивну векторну карту світу з масштабуванням, підсвічуванням обраної країни та бічною панеллю характеристик.
+- Реалізовано керовану форму пошуку й фільтрації за регіонами, сортування та список обраних країн.
+- Використано `useEffect` для збереження фільтрів і обраного в `localStorage` та динамічного оновлення `document.title`.
+- Списки рендеряться зі стабільними ключами `key={country.cca3}`.
+
+## Використання AI
+
+Під час розробки використовувався **Cascade (SWE-1.6 slow)** для дебагу, розбору помилок у консолі та уточнення окремих нюансів роботи React-хуків і стилів. Увесь код, логіку та інтеграцію перевірено й допрацьовано самостійно.
